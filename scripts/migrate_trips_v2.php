@@ -38,4 +38,21 @@ foreach ($columns as $name => $sql) {
     echo "ADDED {$name}\n";
 }
 
+$existing->execute(['bookings']);
+$bookingColumns = array_fill_keys($existing->fetchAll(PDO::FETCH_COLUMN), true);
+$bookingAdditions = [
+    'unit_price' => "ALTER TABLE bookings ADD COLUMN unit_price DECIMAL(12,2) NULL AFTER trip_id",
+    'discount_amount' => "ALTER TABLE bookings ADD COLUMN discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0 AFTER unit_price",
+    'total_price' => "ALTER TABLE bookings ADD COLUMN total_price DECIMAL(12,2) NULL AFTER discount_amount",
+    'currency' => "ALTER TABLE bookings ADD COLUMN currency CHAR(3) NULL AFTER total_price",
+];
+foreach ($bookingAdditions as $name => $sql) {
+    if (isset($bookingColumns[$name])) {
+        echo "SKIP bookings.{$name}: already exists\\n";
+        continue;
+    }
+    $pdo->exec($sql);
+    echo "ADDED bookings.{$name}\\n";
+}
+
 echo "Migration completed. Existing trips and bookings were not deleted or rewritten.\n";
