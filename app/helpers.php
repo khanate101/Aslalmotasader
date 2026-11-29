@@ -9,6 +9,32 @@ function setting(string $key, string $default=''): string {
 }
 function money(mixed $amount): string { return number_format((float)$amount,2).' ر.س'; }
 
+/** Calculate the currently valid public trip price without changing the stored original price. */
+function trip_pricing(array $trip): array {
+    $original = max(0.0, (float)($trip['price'] ?? 0));
+    $type = $trip['discount_type'] ?? null;
+    $value = max(0.0, (float)($trip['discount_value'] ?? 0));
+    $now = time();
+    $start = !empty($trip['discount_start_at']) ? strtotime((string)$trip['discount_start_at']) : null;
+    $end = !empty($trip['discount_end_at']) ? strtotime((string)$trip['discount_end_at']) : null;
+    $active = in_array($type, ['percent','fixed'], true)
+        && $value > 0
+        && ($type !== 'percent' || $value <= 100)
+        && ($type !== 'fixed' || $value < $original)
+        && ($start === null || $start <= $now)
+        && ($end === null || $end > $now);
+    $discount = 0.0;
+    if ($active) $discount = $type === 'percent' ? $original * ($value / 100) : $value;
+    $discount = min($original, max(0.0, $discount));
+    return [
+        'original_price' => $original,
+        'final_price' => round($original - $discount, 2),
+        'discount_amount' => round($discount, 2),
+        'discount_active' => $active && $discount > 0,
+        'discount_percent' => $original > 0 ? round(($discount / $original) * 100) : 0,
+    ];
+}
+
 
 /** Store a validated image under public/uploads and return its public URL path. */
 function upload_image_file(string $field, string $prefix='image', int $maxBytes=5242880): ?string {
