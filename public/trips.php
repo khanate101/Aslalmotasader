@@ -6,7 +6,8 @@ $from = filter_input(INPUT_GET, 'from', FILTER_VALIDATE_INT) ?: null;
 $to = filter_input(INPUT_GET, 'to', FILTER_VALIDATE_INT) ?: null;
 $date = $_GET['date'] ?? '';
 $people = max(1, min(20, (int)($_GET['people'] ?? 1)));
-$class = in_array($_GET['class'] ?? '', ['regular','vip'], true) ? $_GET['class'] : '';\n$offersOnly = ($_GET['offers'] ?? '') === '1';
+$class = in_array($_GET['class'] ?? '', ['regular','vip'], true) ? $_GET['class'] : '';
+$offersOnly = ($_GET['offers'] ?? '') === '1';
 $sql = "SELECT t.id,t.departure_at,t.arrival_at,t.price,t.currency,t.seats_total,t.vehicle_type,t.image_path,t.trip_class,t.vehicle_description,t.discount_type,t.discount_value,t.discount_start_at,t.discount_end_at,
 c.name company_name,o.name_ar origin_name,d.name_ar destination_name,
 (t.seats_total-COALESCE((SELECT SUM(b.passengers_count) FROM bookings b WHERE b.trip_id=t.id AND b.status='confirmed'),0)) seats_available
