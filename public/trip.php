@@ -14,8 +14,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   else{
    $customer=$pdo->prepare("INSERT INTO customers(full_name,phone) VALUES(?,?) ON DUPLICATE KEY UPDATE full_name=VALUES(full_name)");$customer->execute([$name,$phone]);
    $cq=$pdo->prepare("SELECT id FROM customers WHERE phone=?");$cq->execute([$phone]);$customerId=(int)$cq->fetchColumn();
-   $ref='ASM-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
-   $ins=$pdo->prepare("INSERT INTO bookings(reference_code,trip_id,customer_id,passengers_count,status,customer_notes) VALUES(?,?,?,?, 'new',?)");$ins->execute([$ref,$id,$customerId,$count,$notes]);
+   $bookingPricing=trip_pricing($locked);\n   $ref='ASM-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+   $ins=$pdo->prepare("INSERT INTO bookings(reference_code,trip_id,unit_price,discount_amount,total_price,currency,customer_id,passengers_count,status,customer_notes) VALUES(?,?,?,?,?,?,?,?, 'new',?)");$ins->execute([$ref,$id,$bookingPricing['original_price'],$bookingPricing['discount_amount'],$bookingPricing['final_price']*$count,$locked['currency'],$customerId,$count,$notes]);
    $pdo->commit();$message="طلب حجز جديد%0Aرقم الطلب: {$ref}%0Aالاسم: ".rawurlencode($name)."%0Aالهاتف: ".rawurlencode($phone)."%0Aالرحلة: ".rawurlencode($trip['origin_name'].' إلى '.$trip['destination_name'])."%0Aالتاريخ: ".rawurlencode($trip['departure_at'])."%0Aعدد المسافرين: {$count}%0Aالسعر النهائي: ".rawurlencode(number_format($bookingPricing['final_price']*$count,2).' '.$locked['currency'])."";
    $success=['ref'=>$ref,'wa'=>'https://wa.me/'.($config['whatsapp']).'?text='.$message];
   }
