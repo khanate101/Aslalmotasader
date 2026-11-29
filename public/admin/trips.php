@@ -31,6 +31,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $arrivalRaw = trim($_POST['arrival_at'] ?? '');
         $arrival = $arrivalRaw !== '' ? str_replace('T', ' ', $arrivalRaw) : null;
         $price = (float)($_POST['price'] ?? -1);
+        $discountType = in_array($_POST['discount_type'] ?? '', ['percent','fixed'], true) ? $_POST['discount_type'] : null;
+        $discountValue = $discountType !== null ? (float)($_POST['discount_value'] ?? 0) : null;
+        $discountStart = trim($_POST['discount_start_at'] ?? '') !== '' ? str_replace('T', ' ', trim($_POST['discount_start_at'])) : null;
+        $discountEnd = trim($_POST['discount_end_at'] ?? '') !== '' ? str_replace('T', ' ', trim($_POST['discount_end_at'])) : null;
+        if ($discountType !== null) {
+            if ($discountValue === null || $discountValue <= 0 || ($discountType === 'percent' && $discountValue > 100) || ($discountType === 'fixed' && $discountValue >= $price)) {
+                throw new RuntimeException('قيمة الخصم غير صحيحة. يجب أن تكون النسبة حتى 100% أو مبلغاً أقل من السعر الأصلي.');
+            }
+            if ($discountStart && $discountEnd && strtotime($discountEnd) <= strtotime($discountStart)) {
+                throw new RuntimeException('تاريخ انتهاء العرض يجب أن يكون بعد تاريخ بدايته.');
+            }
+        } else {
+            $discountValue = null;
+            $discountStart = $discountEnd = null;
+        }
         $seats = (int)($_POST['seats_total'] ?? 0);
         $status = in_array($_POST['status'] ?? 'available', ['available','full','paused','cancelled','completed'], true) ? $_POST['status'] : 'available';
         $published = isset($_POST['is_published']) ? 1 : 0;
@@ -48,12 +63,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $confirmed = $pdo->prepare("SELECT COALESCE(SUM(passengers_count),0) FROM bookings WHERE trip_id=? AND status='confirmed'");
             $confirmed->execute([$id]);
             if ($seats < (int)$confirmed->fetchColumn()) throw new RuntimeException('لا يمكن تقليل المقاعد عن عدد المقاعد المحجوزة والمؤكدة.');
-            $sql = 'UPDATE trips SET company_id=?,origin_city_id=?,destination_city_id=?,departure_at=?,arrival_at=?,vehicle_type=?,vehicle_description=?,image_path=?,trip_class=?,price=?,currency=?,seats_total=?,status=?,is_published=?,details=? WHERE id=?';
-            $pdo->prepare($sql)->execute([$company,$from,$to,$departure,$arrival,trim($_POST['vehicle_type']??''),trim($_POST['vehicle_description']??''),$image,$tripClass,$price,$currency,$seats,$status,$published,trim($_POST['details']??''),$id]);
+            $sql = 'UPDATE trips SET company_id=?,origin_city_id=?,destination_city_id=?,departure_at=?,arrival_at=?,vehicle_type=?,vehicle_description=?,image_path=?,trip_class=?,price=?,discount_type=?,discount_value=?,discount_start_at=?,discount_end_at=?,currency=?,seats_total=?,status=?,is_published=?,details=? WHERE id=?';
+            $pdo->prepare($sql)->execute([$company,$from,$to,$departure,$arrival,trim($_POST['vehicle_type']??''),trim($_POST['vehicle_description']??''),$image,$tripClass,$price,$discountType,$discountValue,$discountStart,$discountEnd,$currency,$seats,$status,$published,trim($_POST['details']??''),$id]);
             admin_log($pdo, $user, 'trip.updated', 'trip', $id, 'تعديل بيانات الرحلة');
         } else {
-            $sql = 'INSERT INTO trips(company_id,origin_city_id,destination_city_id,departure_at,arrival_at,vehicle_type,vehicle_description,image_path,trip_class,price,currency,seats_total,status,is_published,details,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
-            $pdo->prepare($sql)->execute([$company,$from,$to,$departure,$arrival,trim($_POST['vehicle_type']??''),trim($_POST['vehicle_description']??''),$image,$tripClass,$price,$currency,$seats,$status,$published,trim($_POST['details']??''),(int)$user['id']]);
+            $sql = 'INSERT INTO trips(company_id,origin_city_id,destination_city_id,departure_at,arrival_at,vehicle_type,vehicle_description,image_path,trip_class,price,discount_type,discount_value,discount_start_at,discount_end_at,currency,seats_total,status,is_published,details,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+            $pdo->prepare($sql)->execute([$company,$from,$to,$departure,$arrival,trim($_POST['vehicle_type']??''),trim($_POST['vehicle_description']??''),$image,$tripClass,$price,$discountType,$discountValue,$discountStart,$discountEnd,$currency,$seats,$status,$published,trim($_POST['details']??''),(int)$user['id']]);
             $id = (int)$pdo->lastInsertId();
             admin_log($pdo, $user, 'trip.created', 'trip', $id, 'إضافة رحلة جديدة');
         }
@@ -107,7 +122,12 @@ echo '<label>تصنيف الرحلة<select name="trip_class"><option value="reg
 echo '<label class="wide">صورة الحافلة / بطاقة الرحلة<input type="file" name="trip_image" accept="image/png,image/jpeg,image/webp"></label>';
 if (!empty($edit['image_path'])) echo '<div class="wide"><b>الصورة الحالية</b><br><img src="'.e($edit['image_path']).'" alt="صورة الرحلة" style="width:min(100%,360px);max-height:190px;object-fit:cover;border-radius:10px"></div>';
 echo '<label class="wide">وصف الحافلة<textarea name="vehicle_description">'.$v('vehicle_description').'</textarea></label>';
-echo '<label>سعر التذكرة<input type="number" min="0" step=".01" name="price" required value="'.$v('price','0').'"></label>';
+echo '<label>السعر الأصلي للتذكرة<input id="trip-original-price" type="number" min="0" step=".01" name="price" required value="'.$v('price','0').'"></label>';
+echo '<label>نوع الخصم<select id="discount-type" name="discount_type"><option value="">بدون خصم</option><option value="percent" '.(($edit['discount_type']??'')==='percent'?'selected':'').'>نسبة مئوية (%)</option><option value="fixed" '.(($edit['discount_type']??'')==='fixed'?'selected':'').'>مبلغ ثابت</option></select></label>';
+echo '<label>قيمة الخصم<input id="discount-value" type="number" min="0" step=".01" name="discount_value" value="'.$v('discount_value','').'" placeholder="اختياري"></label>';
+echo '<label>بداية العرض<input type="datetime-local" name="discount_start_at" value="'.e(!empty($edit['discount_start_at'])?date('Y-m-d\\TH:i',strtotime($edit['discount_start_at'])):'').'"></label>';
+echo '<label>نهاية العرض<input type="datetime-local" name="discount_end_at" value="'.e(!empty($edit['discount_end_at'])?date('Y-m-d\\TH:i',strtotime($edit['discount_end_at'])):'').'"></label>';
+echo '<div class="wide notice" id="discount-preview">السعر النهائي: يحسب عند إدخال السعر والخصم.</div>';
 echo '<label>العملة<select name="currency"><option value="SAR" '.(($edit['currency']??'SAR')==='SAR'?'selected':'').'>ريال سعودي</option><option value="YER" '.(($edit['currency']??'')==='YER'?'selected':'').'>ريال يمني</option></select></label>';
 echo '<label>عدد المقاعد<input type="number" min="1" name="seats_total" required value="'.$v('seats_total','1').'"></label>';
 echo '<label>حالة الرحلة<select name="status">';
@@ -122,4 +142,11 @@ foreach ($rows as $row) {
 }
 if (!$rows) echo '<tr><td colspan="9">لا توجد رحلات.</td></tr>';
 echo '</tbody></table></section>';
+echo '<script>
+(function(){
+ const price=document.getElementById("trip-original-price"),type=document.getElementById("discount-type"),value=document.getElementById("discount-value"),preview=document.getElementById("discount-preview");
+ function update(){const p=Math.max(0,Number(price?.value||0)),v=Math.max(0,Number(value?.value||0));let final=p;if(type?.value==="percent")final=p*(1-v/100);else if(type?.value==="fixed")final=p-v;preview.textContent="السعر بعد الخصم: "+Math.max(0,final).toLocaleString("en-US",{maximumFractionDigits:2})+" — السعر الأصلي: "+p.toLocaleString("en-US",{maximumFractionDigits:2});}
+ [price,type,value].forEach(el=>el?.addEventListener("input",update));update();
+})();
+</script>';
 admin_page_end();
