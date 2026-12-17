@@ -3,13 +3,13 @@ Options -Indexes
 RewriteEngine On
 
 # Deny direct browser requests to the internal public directory, but allow internal rewrites.
-RewriteCond %{THE_REQUEST} \\s/+public(?:/|\\s) [NC]
+RewriteCond %{THE_REQUEST} \s/+public(?:/|\s) [NC]
 RewriteRule ^public(?:/|$) - [F,L]
 RewriteRule ^public/ - [L]
 
 # Never expose application source, configuration, database scripts, storage, or repository metadata.
-RewriteRule ^(app|config|database|scripts|storage|tests|docs|\\.git|\\.github)(/|$) - [F,L,NC]
-RewriteRule ^\\.env(?:$|/) - [F,L,NC]
+RewriteRule ^(app|config|database|scripts|storage|tests|docs|\.git|\.github)(/|$) - [F,L,NC]
+RewriteRule ^\.env(?:$|/) - [F,L,NC]
 
 # Shared-hosting fallback when the document root cannot be set to /public.
 RewriteRule ^(.*)$ public/$1 [L]
