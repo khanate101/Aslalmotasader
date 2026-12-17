@@ -63,7 +63,12 @@ jobs:
           server-dir: /htdocs/
           local-dir: ./
           exclude: |
-            **/.git*
+            .git
+            .git/**
+            .github
+            .github/**
+            **/.git
+            **/.git/**
             **/.github/**
             **/node_modules/**
             **/vendor/**
