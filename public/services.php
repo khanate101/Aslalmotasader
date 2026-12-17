@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $brandName = $config['name'];
 $brandLogo = $config['logo'] ?? '';
 ?><!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التأشيرات والزيارات | <?=e($brandName)?></title><link rel="stylesheet" href="/assets/css/app.css"><style>.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}</style></head>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التأشيرات والزيارات | <?=e($brandName)?></title><link rel="stylesheet" href="/assets/css/app.css?v=20261218"><style>.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}</style></head>
 <body><header class="site-header"><a class="brand" href="/"><span class="brand-mark"><?php if($brandLogo):?><img src="<?=e($brandLogo)?>" alt="شعار <?=e($brandName)?>"><?php else:?>م<?php endif;?></span><b><?=e($brandName)?></b></a><a href="/">الرئيسية</a></header>
 <main class="section"><span class="eyebrow">خدمات السفر</span><h1>التأشيرات والزيارات</h1><div class="service-grid"><?php foreach($services as $service):?><article class="service-card"><span>✧</span><h3><?=e($service['title'])?></h3><p><?=e($service['description'])?></p><?php if($service['requirements']):?><p><b>المتطلبات:</b> <?=e($service['requirements'])?></p><?php endif;?></article><?php endforeach;?></div>
 <?php if(!$services):?><div class="empty-state">لا توجد خدمات منشورة حالياً. يرجى التواصل مع الاستقبال لمعرفة المتاح.</div><?php endif;?>
