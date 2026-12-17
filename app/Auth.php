@@ -38,13 +38,17 @@ final class Auth
         );
         $q->execute([$userId]);
         $current = $q->fetch();
+        if (!$current) {
+            self::logout();
+            redirect('/admin/login.php?disabled=1');
+        }
 
         $companyIsInactive = !empty($current['company_id'])
             && ($current['company_status'] ?? null) !== 'active';
         $branchIsInactive = !empty($current['branch_id'])
             && ($current['branch_status'] ?? null) !== 'active';
 
-        if (!$current || $companyIsInactive || $branchIsInactive) {
+        if ($companyIsInactive || $branchIsInactive) {
             self::logout();
             redirect('/admin/login.php?disabled=1');
         }
