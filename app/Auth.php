@@ -173,6 +173,7 @@ final class Auth
             $pdo->commit();
 
             session_regenerate_id(true);
+            unset($_SESSION['_csrf']);
             unset($user['password_hash']);
             $user['id'] = (int)$user['id'];
             $user['role_id'] = (int)$user['role_id'];
