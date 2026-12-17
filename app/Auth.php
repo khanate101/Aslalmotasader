@@ -120,6 +120,7 @@ final class Auth
                         (window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE)) AS window_expired
                  FROM auth_login_attempts
                  WHERE bucket_key IN ($placeholders)
+                 ORDER BY bucket_key
                  FOR UPDATE"
             );
             $lock->execute($bucketKeys);
