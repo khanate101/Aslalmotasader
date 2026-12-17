@@ -11,7 +11,7 @@ $brandLogo = $config['logo'] ?? '';
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="تعرف على شركات النقل الشريكة في منصة أصل المتصدر واستعرض رحلاتها المتاحة.">
 <title>شركات النقل | <?=e($brandName)?></title>
-<link rel="stylesheet" href="/assets/css/app.css?v=20261218">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261219">
 <style>
 .page-intro{background:linear-gradient(115deg,#10263f,#1e4b6a);color:#fff;padding:clamp(35px,6vw,68px) clamp(18px,7vw,100px)}
 .page-intro h1{font-size:clamp(27px,4vw,42px);margin:8px 0}.page-intro p{color:#d7e1e9;max-width:680px;margin:0}
