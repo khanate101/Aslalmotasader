@@ -115,7 +115,9 @@ final class Auth
 
             $placeholders = implode(',', array_fill(0, count($bucketKeys), '?'));
             $lock = $pdo->prepare(
-                "SELECT bucket_key, attempts, window_started_at, locked_until
+                "SELECT bucket_key, attempts, window_started_at, locked_until,
+                        (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked,
+                        (window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE)) AS window_expired
                  FROM auth_login_attempts
                  WHERE bucket_key IN ($placeholders)
                  FOR UPDATE"
@@ -124,7 +126,7 @@ final class Auth
             $buckets = $lock->fetchAll();
 
             foreach ($buckets as $bucket) {
-                if (!empty($bucket['locked_until']) && strtotime($bucket['locked_until']) > time()) {
+                if ((int)$bucket['is_locked'] === 1) {
                     $pdo->commit();
                     return false;
                 }
@@ -146,20 +148,19 @@ final class Auth
 
             if (!$user || !password_verify($password, $user['password_hash'])) {
                 foreach ($buckets as $bucket) {
-                    $windowStart = strtotime($bucket['window_started_at'] ?? '') ?: 0;
-                    $attempts = ($windowStart < time() - 900 ? 0 : (int)$bucket['attempts']) + 1;
-                    $lockedUntil = $attempts >= 8
-                        ? date('Y-m-d H:i:s', time() + 900)
-                        : null;
+                    $windowExpired = (int)$bucket['window_expired'] === 1;
+                    $attempts = ($windowExpired ? 0 : (int)$bucket['attempts']) + 1;
                     $update = $pdo->prepare(
                         'UPDATE auth_login_attempts
-                         SET attempts=?, window_started_at=?, locked_until=?
+                         SET attempts=?,
+                             window_started_at=IF(?, NOW(), window_started_at),
+                             locked_until=IF(?, DATE_ADD(NOW(), INTERVAL 15 MINUTE), NULL)
                          WHERE bucket_key=?'
                     );
                     $update->execute([
                         $attempts,
-                        $windowStart < time() - 900 ? date('Y-m-d H:i:s') : $bucket['window_started_at'],
-                        $lockedUntil,
+                        $windowExpired ? 1 : 0,
+                        $attempts >= 8 ? 1 : 0,
                         $bucket['bucket_key'],
                     ]);
                 }
