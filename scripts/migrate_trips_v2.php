@@ -6,12 +6,12 @@ declare(strict_types=1);
  * Run from the project root: php scripts/migrate_trips_v2.php
  * Existing trip and booking rows are preserved.
  */
-require dirname(__DIR__) . '/app/bootstrap.php';
-
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("CLI only.\n");
 }
+
+require dirname(__DIR__) . '/app/bootstrap.php';
 
 $pdo = Database::connection();
 $columns = [
