@@ -31,7 +31,7 @@ $brandLogo = $config['logo'] ?? '';
 ?><!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=e($class==='vip'?'رحلات VIP':($class==='regular'?'الرحلات العادية':'كل الرحلات'))?> | <?=e($brandName)?></title>
-<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261218">
 <style>.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}</style>
 </head><body>
 <header class="site-header"><a class="brand" href="/"><span class="brand-mark"><?php if($brandLogo):?><img src="<?=e($brandLogo)?>" alt="شعار <?=e($brandName)?>"><?php else:?>م<?php endif;?></span><span><b><?=e($brandName)?></b><small>للسفر والنقل والخدمات السياحية</small></span></a><a class="btn btn-outline" href="/">الرئيسية</a></header>
