@@ -1,0 +1,77 @@
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infinityfree-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build production environment file
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          INITIAL_ADMIN_SETUP_KEY: ${{ secrets.INITIAL_ADMIN_SETUP_KEY }}
+        run: |
+          set -eu
+          for name in DB_HOST DB_DATABASE DB_USERNAME DB_PASSWORD INITIAL_ADMIN_SETUP_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required GitHub secret: $name"
+              exit 1
+            fi
+          done
+          {
+            printf '%s\n' 'APP_NAME="أصل المتصدر"'
+            printf '%s\n' 'APP_ENV=production'
+            printf '%s\n' 'APP_DEBUG=false'
+            printf '%s\n' 'APP_URL=https://aslalmotasader.wuaze.com'
+            printf '%s\n' 'APP_TIMEZONE=Asia/Aden'
+            printf 'DB_HOST=%s\n' "$DB_HOST"
+            printf 'DB_PORT=%s\n' "${DB_PORT:-3306}"
+            printf 'DB_DATABASE=%s\n' "$DB_DATABASE"
+            printf 'DB_USERNAME=%s\n' "$DB_USERNAME"
+            printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
+            printf '%s\n' 'WHATSAPP_NUMBER=967733148606'
+            printf '%s\n' 'SESSION_SECURE=false'
+            printf 'INITIAL_ADMIN_SETUP_KEY=%s\n' "$INITIAL_ADMIN_SETUP_KEY"
+          } > .env
+          chmod 600 .env
+
+      - name: Deploy project to InfinityFree htdocs
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          server-dir: /htdocs/
+          local-dir: ./
+          exclude: |
+            **/.git*
+            **/.github/**
+            **/node_modules/**
+            **/vendor/**
+            **/tests/**
+            **/docs/**
+            **/README.md
+            **/.gitignore
+            **/.env.example
+            **/.ftp-deploy-sync-state.json
+            **/storage/logs/**
+            **/storage/cache/**
