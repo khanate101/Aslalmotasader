@@ -8,9 +8,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  if(mb_strlen($name)<3 || strlen($phone)<8 || $count>(int)$trip['seats_available']){$error='تحقق من الاسم ورقم الهاتف وعدد المسافرين والمقاعد المتاحة.';}
  else try{
   $pdo=Database::connection();$pdo->beginTransaction();
-  $lock=$pdo->prepare("SELECT id,seats_total,status,departure_at,price,currency,discount_type,discount_value,discount_start_at,discount_end_at FROM trips WHERE id=? FOR UPDATE");$lock->execute([$id]);$locked=$lock->fetch();
-  $used=$pdo->prepare("SELECT COALESCE(SUM(passengers_count),0) FROM bookings WHERE trip_id=? AND status='confirmed'");$used->execute([$id]);$available=(int)$locked['seats_total']-(int)$used->fetchColumn();
-  if(!$locked || $locked['status']!=='available' || strtotime($locked['departure_at'])<time() || $count>$available){$pdo->rollBack();$error='لم تعد المقاعد المطلوبة متاحة. حدّث الصفحة للتحقق من المقاعد.';}
+  $lock=$pdo->prepare("SELECT t.id,t.seats_total,t.status,t.is_published,t.departure_at,t.price,t.currency,t.discount_type,t.discount_value,t.discount_start_at,t.discount_end_at,c.status AS company_status FROM trips t JOIN companies c ON c.id=t.company_id WHERE t.id=? FOR UPDATE");$lock->execute([$id]);$locked=$lock->fetch();
+  if(!$locked){$pdo->rollBack();$error='لم تعد الرحلة متاحة للحجز.';}
+  else {
+   $used=$pdo->prepare("SELECT COALESCE(SUM(passengers_count),0) FROM bookings WHERE trip_id=? AND status='confirmed'");$used->execute([$id]);$available=(int)$locked['seats_total']-(int)$used->fetchColumn();
+   if($locked['status']!=='available' || (int)$locked['is_published']!==1 || $locked['company_status']!=='active' || strtotime($locked['departure_at'])<time() || $count>$available){$pdo->rollBack();$error='لم تعد المقاعد المطلوبة متاحة. حدّث الصفحة للتحقق من المقاعد.';}
   else{
    $customer=$pdo->prepare("INSERT INTO customers(full_name,phone) VALUES(?,?) ON DUPLICATE KEY UPDATE full_name=VALUES(full_name)");$customer->execute([$name,$phone]);
    $cq=$pdo->prepare("SELECT id FROM customers WHERE phone=?");$cq->execute([$phone]);$customerId=(int)$cq->fetchColumn();
@@ -19,6 +21,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $ins=$pdo->prepare("INSERT INTO bookings(reference_code,trip_id,unit_price,discount_amount,total_price,currency,customer_id,passengers_count,status,customer_notes) VALUES(?,?,?,?,?,?,?,?, 'new',?)");$ins->execute([$ref,$id,$bookingPricing['original_price'],$bookingPricing['discount_amount'],$bookingPricing['final_price']*$count,$locked['currency'],$customerId,$count,$notes]);
    $pdo->commit();$message="طلب حجز جديد%0Aرقم الطلب: {$ref}%0Aالاسم: ".rawurlencode($name)."%0Aالهاتف: ".rawurlencode($phone)."%0Aالرحلة: ".rawurlencode($trip['origin_name'].' إلى '.$trip['destination_name'])."%0Aالتاريخ: ".rawurlencode($trip['departure_at'])."%0Aعدد المسافرين: {$count}%0Aالسعر النهائي: ".rawurlencode(number_format($bookingPricing['final_price']*$count,2).' '.$locked['currency'])."";
    $success=['ref'=>$ref,'wa'=>'https://wa.me/'.($config['whatsapp']).'?text='.$message];
+   }
   }
  }catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();$error=$config['debug']?$e->getMessage():'تعذر تسجيل الطلب حالياً. حاول مرة أخرى.';}
 }
