@@ -66,7 +66,7 @@ function render_trip_cards(array $trips): void {
 <title><?=e($brandName)?> | للسفر والنقل</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/app.css?v=20261218">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261219">
 <style>.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}.section-heading .vip-badge{margin-inline-start:10px}</style>
 </head>
 <body>
