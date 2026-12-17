@@ -33,10 +33,11 @@ $brandLogo = $config['logo'] ?? '';
 ?><!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=e($class==='vip'?'رحلات VIP':($class==='regular'?'الرحلات العادية':'كل الرحلات'))?> | <?=e($brandName)?></title>
-<link rel="stylesheet" href="/assets/css/app.css?v=20261218">
+<link rel="stylesheet" href="/assets/css/app.css?v=20261219">
 <style>.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}</style>
 </head><body>
 <header class="site-header"><a class="brand" href="/"><span class="brand-mark"><?php if($brandLogo):?><img src="<?=e($brandLogo)?>" alt="شعار <?=e($brandName)?>"><?php else:?>م<?php endif;?></span><span><b><?=e($brandName)?></b><small>للسفر والنقل والخدمات السياحية</small></span></a><nav class="main-nav"><a href="/">الرئيسية</a><a href="/offers.php">العروض</a><a href="/umrah.php">العمرة</a><a href="/services.php">التأشيرات والزيارات</a><a href="/companies.php">الشركات</a></nav></header>
+<nav class="page-category-nav"><a href="/">الرئيسية</a><a href="/offers.php">العروض</a><a href="/trips.php?class=vip">رحلات VIP</a><a href="/trips.php?class=regular">الرحلات العادية</a><a href="/umrah.php">العمرة</a><a href="/services.php">التأشيرات والزيارات</a><a href="/companies.php">شركات النقل</a></nav>
 <main class="section">
 <div class="section-heading"><div><span class="eyebrow">اختر رحلتك</span><h2><?=e($offersOnly?'العروض والخصومات':($companyId?'رحلات الشركة المختارة':($class==='vip'?'رحلات VIP':($class==='regular'?'الرحلات العادية':'كل الرحلات'))))?></h2></div><span class="muted"><?=count($trips)?> رحلة متاحة</span></div>
 <nav class="page-category-nav" aria-label="أقسام الموقع"><a href="/">الرئيسية</a><a href="/offers.php">العروض</a><a href="/trips.php?class=vip">رحلات VIP</a><a href="/trips.php">كل الرحلات</a><a href="/umrah.php">العمرة</a><a href="/services.php">التأشيرات والزيارات</a><a href="/companies.php">شركات النقل</a></nav>
