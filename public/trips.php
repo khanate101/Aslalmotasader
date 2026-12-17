@@ -8,6 +8,7 @@ $date = $_GET['date'] ?? '';
 $people = max(1, min(20, (int)($_GET['people'] ?? 1)));
 $class = in_array($_GET['class'] ?? '', ['regular','vip'], true) ? $_GET['class'] : '';
 $offersOnly = ($_GET['offers'] ?? '') === '1';
+$companyId = filter_input(INPUT_GET, 'company', FILTER_VALIDATE_INT) ?: null;
 $sql = "SELECT t.id,t.departure_at,t.arrival_at,t.price,t.currency,t.seats_total,t.vehicle_type,t.image_path,t.trip_class,t.vehicle_description,t.discount_type,t.discount_value,t.discount_start_at,t.discount_end_at,
 c.name company_name,o.name_ar origin_name,d.name_ar destination_name,
 (t.seats_total-COALESCE((SELECT SUM(b.passengers_count) FROM bookings b WHERE b.trip_id=t.id AND b.status='confirmed'),0)) seats_available
@@ -16,6 +17,7 @@ WHERE t.is_published=1 AND t.status='available' AND c.status='active' AND t.depa
 $args = [];
 if ($from) { $sql .= ' AND t.origin_city_id=?'; $args[] = $from; }
 if ($to) { $sql .= ' AND t.destination_city_id=?'; $args[] = $to; }
+if ($companyId) { $sql .= ' AND t.company_id=?'; $args[] = $companyId; }
 if ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { $sql .= ' AND DATE(t.departure_at)=?'; $args[] = $date; }
 if ($class !== '') { $sql .= ' AND t.trip_class=?'; $args[] = $class; }
 if ($offersOnly) {
@@ -34,10 +36,10 @@ $brandLogo = $config['logo'] ?? '';
 <link rel="stylesheet" href="/assets/css/app.css?v=20261218">
 <style>.brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}</style>
 </head><body>
-<header class="site-header"><a class="brand" href="/"><span class="brand-mark"><?php if($brandLogo):?><img src="<?=e($brandLogo)?>" alt="شعار <?=e($brandName)?>"><?php else:?>م<?php endif;?></span><span><b><?=e($brandName)?></b><small>للسفر والنقل والخدمات السياحية</small></span></a><a class="btn btn-outline" href="/">الرئيسية</a></header>
+<header class="site-header"><a class="brand" href="/"><span class="brand-mark"><?php if($brandLogo):?><img src="<?=e($brandLogo)?>" alt="شعار <?=e($brandName)?>"><?php else:?>م<?php endif;?></span><span><b><?=e($brandName)?></b><small>للسفر والنقل والخدمات السياحية</small></span></a><nav class="main-nav"><a href="/">الرئيسية</a><a href="/offers.php">العروض</a><a href="/umrah.php">العمرة</a><a href="/services.php">التأشيرات والزيارات</a><a href="/companies.php">الشركات</a></nav></header>
 <main class="section">
-<div class="section-heading"><div><span class="eyebrow">اختر رحلتك</span><h2><?=e($offersOnly?'العروض والخصومات':($class==='vip'?'رحلات VIP':($class==='regular'?'الرحلات العادية':'الرحلات المتاحة')))?></h2></div><span class="muted"><?=count($trips)?> رحلة متاحة</span></div>
-<nav class="admin-nav" aria-label="تصنيف الرحلات"><a href="/trips.php?offers=1">العروض والخصومات</a><a href="/trips.php?class=vip">رحلات VIP</a><a href="/trips.php?class=regular">الرحلات العادية</a><a href="/trips.php">كل الرحلات</a></nav>
+<div class="section-heading"><div><span class="eyebrow">اختر رحلتك</span><h2><?=e($offersOnly?'العروض والخصومات':($companyId?'رحلات الشركة المختارة':($class==='vip'?'رحلات VIP':($class==='regular'?'الرحلات العادية':'كل الرحلات'))))?></h2></div><span class="muted"><?=count($trips)?> رحلة متاحة</span></div>
+<nav class="page-category-nav" aria-label="أقسام الموقع"><a href="/">الرئيسية</a><a href="/offers.php">العروض</a><a href="/trips.php?class=vip">رحلات VIP</a><a href="/trips.php">كل الرحلات</a><a href="/umrah.php">العمرة</a><a href="/services.php">التأشيرات والزيارات</a><a href="/companies.php">شركات النقل</a></nav>
 <?php if(!$trips):?><div class="empty-state">لا توجد رحلات مطابقة حالياً. جرّب تغيير الوجهة أو التاريخ أو عدد المسافرين.</div><?php else:?>
 <div class="trip-grid"><?php foreach($trips as $t):?><article class="trip-card">
 <?php if(!empty($t['image_path'])):?><img class="trip-card-image" src="<?=e($t['image_path'])?>" alt="صورة حافلة <?=e($t['company_name'])?>" loading="lazy"><?php endif;?>
