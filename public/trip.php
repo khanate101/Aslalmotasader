@@ -6,7 +6,7 @@ $error='';$success=null;$pricing=trip_pricing($trip);$gq=Database::connection()-
 if($_SERVER['REQUEST_METHOD']==='POST'){
  Security::verifyCsrf(); $name=trim($_POST['name']??'');$phone=preg_replace('/[^0-9+]/','',$_POST['phone']??'');$email=filter_var(trim($_POST['email']??''),FILTER_VALIDATE_EMAIL)?:null;$passport=preg_replace('/[^A-Za-z0-9]/','',strtoupper($_POST['passport_number']??''));$count=max(1,min(20,(int)($_POST['passengers']??1)));$notes=trim($_POST['notes']??'');
  if(mb_strlen($name)<3 || strlen($phone)<8 || strlen($passport)<5 || strlen($passport)>40 || $count>(int)$trip['seats_available']){$error='تحقق من الاسم والهاتف ورقم الجواز وعدد المسافرين.';} elseif(!isset($_FILES['passport_image']) || $_FILES['passport_image']['error']!==UPLOAD_ERR_OK || $_FILES['passport_image']['size']>5242880){$error='صورة جواز السفر مطلوبة ويجب ألا تتجاوز 5 ميجابايت.';} else {$passportTmp=$_FILES['passport_image']['tmp_name'];$passportMime=(new finfo(FILEINFO_MIME_TYPE))->file($passportTmp);$passportExt=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$passportMime]??null;if(!$passportExt||!is_uploaded_file($passportTmp)||!getimagesize($passportTmp))$error='صيغة صورة الجواز غير مدعومة. استخدم JPG أو PNG أو WebP.';}
- else try{
+ if($error==='') try{
   $pdo=Database::connection();$pdo->beginTransaction();
   $lock=$pdo->prepare("SELECT t.id,t.seats_total,t.status,t.is_published,t.departure_at,t.price,t.currency,t.discount_type,t.discount_value,t.discount_start_at,t.discount_end_at,c.status AS company_status FROM trips t JOIN companies c ON c.id=t.company_id WHERE t.id=? FOR UPDATE");$lock->execute([$id]);$locked=$lock->fetch();
   if(!$locked){$pdo->rollBack();$error='لم تعد الرحلة متاحة للحجز.';}
