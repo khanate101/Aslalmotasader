@@ -91,5 +91,5 @@ function render_trip_cards(array $trips): void {
 </main>
 <footer><a class="brand footer-brand" href="/"><span class="brand-mark"><?php if($brandLogo):?><img src="<?=e($brandLogo)?>" alt=""><?php else:?>م<?php endif;?></span><span><b><?=e($brandName)?></b><small>للسفر والنقل والخدمات السياحية</small></span></a><p>© <?=date('Y')?> <?=e($brandName)?>. جميع الحقوق محفوظة.</p><a href="https://wa.me/<?=e($config['whatsapp'])?>" target="_blank" rel="noopener">واتساب الاستقبال</a></footer>
 <script src="/assets/js/app.js" defer></script>
-<script src="/assets/js/onesignal.js" defer></script>
+<script src="/assets/js/onesignal.js?v=20261218-2" defer></script>
 </body></html>
