@@ -9,7 +9,7 @@ function admin_page_start(string $title, array $user): void
 
     echo '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
         . e($title) . ' | ' . e($brandName)
-        . '</title><link rel="stylesheet" href="/assets/css/app.css?v=20261218"><style>
+        . '</title><link rel="stylesheet" href="/assets/css/app.css?v=20261218-3"><style>
 :root{--admin-navy:#10263f;--admin-gold:#c7a45b}
 body{background:#f4f7fa;overflow-x:hidden}
 .admin-wrap{width:min(1240px,100%);margin:auto;padding:clamp(14px,2.5vw,30px)}
