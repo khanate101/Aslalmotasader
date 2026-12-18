@@ -46,7 +46,7 @@ final class OneSignalPush
     private static function safeUrl(string $url): string
     {
         if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
-            $base = rtrim((string)(getenv('APP_URL') ?: ''), '/');
+            $base = rtrim((string)(getenv('APP_URL') ?: 'https://aslalmotasader.wuaze.com'), '/');
             return $base . $url;
         }
         return filter_var($url, FILTER_VALIDATE_URL) && str_starts_with($url, 'https://') ? $url : rtrim((string)(getenv('APP_URL') ?: ''), '/') . '/';
