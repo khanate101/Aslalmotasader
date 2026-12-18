@@ -54,6 +54,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$company || !$from || !$to || $from === $to || $departure === '' || $price < 0 || $seats < 1) throw new RuntimeException('أكمل بيانات الرحلة بشكل صحيح، واختر مدينتين مختلفتين.');
 
         $image = upload_image_file('trip_image', 'trip');
+        $newGallery=[];
+        if(isset($_FILES['trip_gallery']['name']) && is_array($_FILES['trip_gallery']['name'])){
+            $total=count($_FILES['trip_gallery']['name']);
+            if($total>12) throw new RuntimeException('الحد الأقصى 12 صورة إضافية.');
+            for($i=0;$i<$total;$i++){
+                if($_FILES['trip_gallery']['error'][$i]===UPLOAD_ERR_NO_FILE) continue;
+                if($_FILES['trip_gallery']['error'][$i]!==UPLOAD_ERR_OK || $_FILES['trip_gallery']['size'][$i]>5242880) throw new RuntimeException('إحدى الصور غير صالحة أو أكبر من 5 ميجابايت.');
+                $tmp=$_FILES['trip_gallery']['tmp_name'][$i];$mime=(new finfo(FILEINFO_MIME_TYPE))->file($tmp);
+                $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime]??null;
+                if(!$ext || !is_uploaded_file($tmp) || !getimagesize($tmp)) throw new RuntimeException('استخدم صور JPG أو PNG أو WebP فقط.');
+                $dir=BASE_PATH.'/public/uploads';if(!is_dir($dir))mkdir($dir,0755,true);
+                $filename='trip-gallery-'.bin2hex(random_bytes(16)).'.'.$ext;
+                if(!move_uploaded_file($tmp,$dir.'/'.$filename)) throw new RuntimeException('تعذر حفظ إحدى الصور.');
+                $newGallery[]='/uploads/'.$filename;
+            }
+        }
         if ($id) {
             $check = $pdo->prepare('SELECT company_id,image_path FROM trips WHERE id=?');
             $check->execute([$id]);
@@ -72,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)$pdo->lastInsertId();
             admin_log($pdo, $user, 'trip.created', 'trip', $id, 'إضافة رحلة جديدة');
         }
+        if($newGallery){$g=$pdo->prepare('INSERT INTO trip_images(trip_id,image_path,caption,sort_order) VALUES(?,?,?,?)');foreach($newGallery as $i=>$path)$g->execute([$id,$path,'',$i+1]);}
         redirect('/admin/trips.php?saved=1');
     } catch (Throwable $e) {
         $error = $e instanceof RuntimeException ? $e->getMessage() : 'تعذر حفظ الرحلة. راجع الشركة والمدن والصورة والبيانات.';
@@ -119,7 +136,8 @@ echo '<label>تاريخ ووقت الذهاب<input type="datetime-local" name="
 echo '<label>تاريخ ووقت الوصول<input type="datetime-local" name="arrival_at" value="'.e($arrivalValue).'"></label>';
 echo '<label>نوع الحافلة<input name="vehicle_type" value="'.$v('vehicle_type').'"></label>';
 echo '<label>تصنيف الرحلة<select name="trip_class"><option value="regular" '.(($edit['trip_class']??'regular')==='regular'?'selected':'').'>عادية</option><option value="vip" '.(($edit['trip_class']??'regular')==='vip'?'selected':'').'>VIP</option></select></label>';
-echo '<label class="wide">صورة الحافلة / بطاقة الرحلة<input type="file" name="trip_image" accept="image/png,image/jpeg,image/webp"></label>';
+echo '<label class="wide">الصورة الرئيسية للبطاقة<input type="file" name="trip_image" accept="image/png,image/jpeg,image/webp"></label>';
+echo '<label class="wide">صور إضافية لمعرض الرحلة (حتى 12 صورة، 5 ميجابايت للصورة)<input type="file" name="trip_gallery[]" accept="image/png,image/jpeg,image/webp" multiple></label>';
 if (!empty($edit['image_path'])) echo '<div class="wide"><b>الصورة الحالية</b><br><img src="'.e($edit['image_path']).'" alt="صورة الرحلة" style="width:min(100%,360px);max-height:190px;object-fit:cover;border-radius:10px"></div>';
 echo '<label class="wide">وصف الحافلة<textarea name="vehicle_description">'.$v('vehicle_description').'</textarea></label>';
 echo '<label>السعر الأصلي للتذكرة<input id="trip-original-price" type="number" min="0" step=".01" name="price" required value="'.$v('price','0').'"></label>';
