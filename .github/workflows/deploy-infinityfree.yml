@@ -63,6 +63,7 @@ jobs:
           server-dir: /htdocs/
           local-dir: ./
           exclude: |
+            .env
             .git
             .git/**
             .github
