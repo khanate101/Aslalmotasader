@@ -43,9 +43,8 @@
         }
       }
 
-      const permission = OneSignal.Notifications.permission;
       const optedIn = OneSignal.User.PushSubscription.optedIn;
-      if (Notification.permission === 'default' && !optedIn) banner.style.display = 'flex';
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default' && !optedIn) banner.style.display = 'flex';
       buttons[1].addEventListener('click', () => banner.remove());
       buttons[0].addEventListener('click', async () => {
         try {
