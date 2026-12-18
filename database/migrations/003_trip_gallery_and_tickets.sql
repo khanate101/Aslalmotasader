@@ -1,0 +1,3 @@
+-- Run once in InfinityFree phpMyAdmin after taking a database backup.
+ALTER TABLE bookings ADD COLUMN ticket_token CHAR(64) NULL UNIQUE;
+CREATE TABLE trip_images (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,trip_id BIGINT UNSIGNED NOT NULL,image_path VARCHAR(255) NOT NULL,caption VARCHAR(180) NULL,sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,CONSTRAINT fk_trip_images_trip FOREIGN KEY(trip_id) REFERENCES trips(id) ON DELETE CASCADE,INDEX idx_trip_images_order(trip_id,sort_order)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
