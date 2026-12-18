@@ -49,7 +49,7 @@ final class OneSignalPush
             $base = rtrim((string)(getenv('APP_URL') ?: 'https://aslalmotasader.wuaze.com'), '/');
             return $base . $url;
         }
-        return filter_var($url, FILTER_VALIDATE_URL) && str_starts_with($url, 'https://') ? $url : rtrim((string)(getenv('APP_URL') ?: ''), '/') . '/';
+        return filter_var($url, FILTER_VALIDATE_URL) && str_starts_with($url, 'https://') ? $url : rtrim((string)(getenv('APP_URL') ?: 'https://aslalmotasader.wuaze.com'), '/') . '/';
     }
 
     public static function notifyBookingStaff(PDO $pdo, string $title, string $message, string $url = '/admin/bookings.php'): void
