@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1); require dirname(__DIR__).'/app/bootstrap.php';
+require_once BASE_PATH.'/app/OneSignal.php';
 $id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT) ?: 0;
 $q=Database::connection()->prepare("SELECT t.*,c.name company_name,o.name_ar origin_name,d.name_ar destination_name,(t.seats_total-COALESCE((SELECT SUM(b.passengers_count) FROM bookings b WHERE b.trip_id=t.id AND b.status='confirmed'),0)) seats_available FROM trips t JOIN companies c ON c.id=t.company_id JOIN cities o ON o.id=t.origin_city_id JOIN cities d ON d.id=t.destination_city_id WHERE t.id=? AND t.is_published=1 AND t.status='available' AND c.status='active' AND t.departure_at>=NOW()");$q->execute([$id]);$trip=$q->fetch(); if(!$trip){http_response_code(404);exit('الرحلة غير موجودة أو لم تعد متاحة.');}
 $error='';$success=null;$pricing=trip_pricing($trip);$gq=Database::connection()->prepare('SELECT image_path,caption FROM trip_images WHERE trip_id=? ORDER BY sort_order,id');$gq->execute([$id]);$gallery=$gq->fetchAll();
