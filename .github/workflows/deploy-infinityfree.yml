@@ -36,19 +36,19 @@ jobs:
             fi
           done
           {
-            printf '%s\n' 'APP_NAME="أصل المتصدر"'
-            printf '%s\n' 'APP_ENV=production'
-            printf '%s\n' 'APP_DEBUG=false'
-            printf '%s\n' 'APP_URL=https://aslalmotasader.wuaze.com'
-            printf '%s\n' 'APP_TIMEZONE=Asia/Aden'
-            printf 'DB_HOST=%s\n' "$DB_HOST"
-            printf 'DB_PORT=%s\n' "${DB_PORT:-3306}"
-            printf 'DB_DATABASE=%s\n' "$DB_DATABASE"
-            printf 'DB_USERNAME=%s\n' "$DB_USERNAME"
-            printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
-            printf '%s\n' 'WHATSAPP_NUMBER=967733148606'
-            printf '%s\n' 'SESSION_SECURE=false'
-            printf 'INITIAL_ADMIN_SETUP_KEY=%s\n' "$INITIAL_ADMIN_SETUP_KEY"
+            printf '%s\\n' 'APP_NAME="أصل المتصدر"'
+            printf '%s\\n' 'APP_ENV=production'
+            printf '%s\\n' 'APP_DEBUG=false'
+            printf '%s\\n' 'APP_URL=https://aslalmotasader.wuaze.com'
+            printf '%s\\n' 'APP_TIMEZONE=Asia/Aden'
+            printf 'DB_HOST=%s\\n' "$DB_HOST"
+            printf 'DB_PORT=%s\\n' "${DB_PORT:-3306}"
+            printf 'DB_DATABASE=%s\\n' "$DB_DATABASE"
+            printf 'DB_USERNAME=%s\\n' "$DB_USERNAME"
+            printf 'DB_PASSWORD=%s\\n' "$DB_PASSWORD"
+            printf '%s\\n' 'WHATSAPP_NUMBER=967733148606'
+            printf '%s\\n' 'SESSION_SECURE=false'
+            printf 'INITIAL_ADMIN_SETUP_KEY=%s\\n' "$INITIAL_ADMIN_SETUP_KEY"
           } > .env
           chmod 600 .env
 
@@ -63,6 +63,7 @@ jobs:
           server-dir: /htdocs/
           local-dir: ./
           exclude: |
+            .env
             .git
             .git/**
             .github
